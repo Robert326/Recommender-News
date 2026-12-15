@@ -1,125 +1,152 @@
-# SR Știri – sistem de recomandare de știri
+# SR Stiri - sistem de recomandare de stiri
 
-Proiect la *Sisteme de Recomandare* (master UPB). Echipa: [Robert-Ion Bolfa], [Artiom ...].
+Proiect Sisteme de Recomandare, master UPB.
+Echipa: Bolfă Robert-Ion, Artiom Pujleacov
 
-Aplicație web care recomandă articole de știri. Recomandările sunt calculate de **Recombee**
-(varianta b din cerințe), pe date reale din **MIND** (Microsoft News Dataset). Noi construim
-pipeline-ul de date, configurația Recombee și aplicația Flask care colectează interacțiunile.
+Aplicatie web care recomanda articole de stiri. Pentru recomandari folosim Recombee, iar datele
+sunt din MIND (Microsoft News Dataset). Noi am facut pregatirea datelor, incarcarea lor in Recombee,
+configurarea scenariilor si aplicatia Flask.
 
-## Cum rulez
+## Rulare
 
-1. Python 3.10+ și dependențele:
+1. Instalare pachete:
    ```
    pip install -r requirements.txt
    ```
-2. Copiază `.env.example` în `.env` și completează `RECOMBEE_DB` și `RECOMBEE_TOKEN`
-   (Recombee Admin UI → Settings). `.env` nu se pune în Git.
-3. Descarcă MIND-small de pe Hugging Face
-   ([reczoo/MIND_small_x1](https://huggingface.co/datasets/reczoo/MIND_small_x1)) și pune
-   `MIND_small_x1.zip` în `data/raw/`. Nu trebuie dezarhivat.
-4. Pipeline-ul de date (o singură dată):
+2. Se copiaza `.env.example` in `.env` si se completeaza `RECOMBEE_DB` si `RECOMBEE_TOKEN`
+   (din Recombee, Settings -> API Logins).
+3. Se descarca `MIND_small_x1.zip` de pe Hugging Face
+   ([reczoo/MIND_small_x1](https://huggingface.co/datasets/reczoo/MIND_small_x1)) si se pune in
+   `data/raw/` (nu trebuie dezarhivat).
+4. Pregatirea si incarcarea datelor:
    ```
-   python scripts/01_prepare_data.py          # subset MIND -> data/processed/
-   python scripts/02_setup_properties.py      # proprietăți în Recombee
-   python scripts/03_upload_items.py          # articolele
-   python scripts/04_upload_interactions.py   # click-urile istorice
+   python scripts/01_prepare_data.py
+   python scripts/02_setup_properties.py
+   python scripts/03_upload_items.py
+   python scripts/04_upload_interactions.py
    ```
-5. În Recombee Admin UI creează scenariile din tabelul de mai jos.
-6. Pornește aplicația:
+5. In Recombee se creeaza scenariile din tabelul de mai jos.
+6. Aplicatia:
    ```
    python app/app.py
    ```
-   și deschide http://localhost:5000
-7. Verificare rapidă a scenariilor: `python scripts/05_test_recommendations.py U13740 for-you`
-8. Opțional, evaluarea: `python scripts/06_evaluate.py`
+   apoi http://localhost:5000
 
-## Datele
+Scripturi de test:
+- `python scripts/05_test_recommendations.py U13740 for-you` - recomandarile unui utilizator
+- `python scripts/07_flow_evolutie.py demo_sport sports 3` - recomandarile inainte si dupa cateva click-uri
+- `python scripts/06_evaluate.py` - hit-rate@10 pe valid.csv
 
-**Sursa:** MIND-small ([msnews.github.io](https://msnews.github.io), Wu et al., ACL 2020),
-licență Microsoft Research, uz necomercial. Serverul oficial nu mai permite descărcarea publică,
-așa că folosim copia de pe Hugging Face.
+## Dataset
 
-| Fișier | Conținut | Folosit pentru |
-|---|---|---|
-| `news_corpus.tsv` | 65.238 articole: id, categorie, subcategorie, titlu, rezumat, entități Wikidata | catalogul din Recombee |
-| `train.csv` | un rând = un articol afișat unui utilizator, cu `click` 1/0 și istoricul lui | interacțiunile din Recombee |
-| `valid.csv` | același format, alte zile | evaluare (test set) |
+MIND-small ([msnews.github.io](https://msnews.github.io)), stiri de pe Microsoft News cu click-urile
+utilizatorilor. Linkul oficial de descarcare nu mai merge, asa ca l-am luat de pe Hugging Face.
 
-Exemplu real din `train.csv`: impresia 1, utilizatorul `U13740` (9 articole în istoric) a văzut
-`N55689` (sports) și `N35729` (news) și a dat click doar pe `N55689`.
+Fisiere folosite:
+- `news_corpus.tsv` - articolele (titlu, rezumat, categorie, subcategorie, entitati)
+- `train.csv` - ce articole i s-au aratat fiecarui utilizator si pe care a dat click
+- `valid.csv` - la fel, il folosim pentru evaluare
 
-**Subsetul** (`01_prepare_data.py`): planul gratuit Recombee permite <20.000 itemi și
-<100.000 interacțiuni pe lună, așa că am extras un subset pe utilizatori întregi
-(cu tot istoricul lor). Utilizatorul `U13740` e păstrat mereu, ca exemplu.
+Exemplu: utilizatorul U13740 a vazut N55689 (sports) si N35729 (news) si a dat click doar pe N55689.
 
-| | Valoare |
-|---|---|
-| Rânduri citite din `train.csv` | 3.000.000 (din ~5,8 mil.), din care 121.263 click-uri |
-| Articole (`items.csv`) | 10.000, în 15 categorii |
-| Interacțiuni (`interactions.csv`) | 48.411 click-uri de la 2.391 utilizatori (~20 / utilizator) |
-| Eșantion de evaluare (`valid_sample.csv`) | 73.406 rânduri din `valid.csv` |
+Recombee pe planul gratuit are limita de 20.000 itemi si 100.000 interactiuni pe luna, asa ca am
+luat doar o parte: 10.000 de articole si cam 48.000 de click-uri de la aprox. 2.400 de utilizatori.
+Cele mai multe articole sunt din news si sports.
 
-Categorii principale: news (3.096), sports (1.739), finance (769), lifestyle (764),
-foodanddrink (673), health (566), tv (435), travel (399).
+Dataset-ul nu are data publicarii articolelor, asa ca am generat-o noi (articolele sunt puse pe
+ultimele 7 zile, in ordinea in care apar in date).
 
-## Mecanismul de recomandare
+## Recombee
 
-Sistem **hibrid**, configurat în Recombee:
-- **bazat pe conținut**: articole asemănătoare ca text (titlu, rezumat) și categorie;
-- **colaborativ (item-to-item)**: „cine a citit asta a citit și…”, din click-urile tuturor;
-- **bazat pe cunoștințe**: entitățile Wikidata ale articolelor (proprietatea `entities`).
+Proprietati articole: title, abstract, category, subcategory (string), entities (set),
+published (timestamp).
+Proprietati utilizatori: lang, device (string), fav_categories (set).
 
-Fiecare secțiune din aplicație folosește un scenariu Recombee cu altă logică:
+Fiecare sectiune din aplicatie are un scenariu:
 
-| Secțiune | Scenariu | Logică Recombee | Criteriu |
+| Sectiune | Scenariu | Logica | Endpoint |
 |---|---|---|---|
-| Pentru tine | `for-you` | `news:personal` | seamănă cu ce a citit + categoriile lui |
-| Citește și | `read-next` | `news:read-next` | seamănă cu articolul deschis |
-| Trending acum | `trending` | `news:trending` | citit de mulți recent |
-| Ultimele știri | `recent` | `news:recent` | publicat de curând |
+| Pentru tine | for-you | news:personal | Recommend Items to User |
+| Citeste si | read-next | news:read-next | Recommend Items to Item |
+| Trending | trending | news:trending | Recommend Items to User |
+| Ultimele stiri | recent | news:recent | Recommend Items to User |
 
-Pseudocod pentru o cerere de recomandare:
+La toate am lasat `excludeAlreadyRead = true`, ca un articol citit sa nu mai fie recomandat.
+
+Sistemul e hibrid: recomanda dupa continut (titlu, categorie, entitati) si dupa ce au citit alti
+utilizatori cu gusturi asemanatoare.
+
+Cum functioneaza in aplicatie:
 ```
 la deschiderea paginii:
-    user = cookie["user_id"] (sau uuid nou)
-    SetUserValues(user, {lang, device})            # din headerele HTTP
-    lista = RecommendItemsToUser(user, 10, scenario="for-you")
-    înlocuiește un loc din 10 cu un articol nou din "recent"   # explorare
-    afișează lista, cu motivul fiecărei recomandări
+    user = id din cookie (sau unul nou)
+    se trimit limba si dispozitivul (SetUserValues)
+    se cer 10 recomandari din scenariul for-you
+    se afiseaza
 
 la click pe un articol:
-    AddDetailView(user, articol)                   # Recombee învață din click
-    afișează articolul + RecommendItemsToItem(articol, user, 10, scenario="read-next")
+    se trimite AddDetailView(user, articol)
+    se afiseaza articolul si recomandarile din read-next
 ```
 
-## Modelul utilizatorului
+## Ce date colectam despre utilizator
 
-| Ce colectăm | Cum | Unde stă |
+| Ce | De unde |
+|---|---|
+| id anonim | cookie |
+| limba, dispozitiv | headerele Accept-Language si User-Agent |
+| categorii preferate | le alege la inceput (onboarding) |
+| articole deschise | AddDetailView la fiecare click |
+
+## Teste
+
+U13740, scenariul for-you. In istoric are 9 articole, mai ales news, apoi tv si sports.
+Recomandarile sunt cam pe aceleasi categorii:
+
+| Categorie | Istoric | Recomandari |
 |---|---|---|
-| ID anonim | uuid în cookie | browser + Recombee |
-| limba, dispozitivul | headerele `Accept-Language`, `User-Agent` | proprietăți utilizator în Recombee |
-| categorii preferate | onboarding (alegere explicită) | proprietatea `fav_categories` |
-| articole deschise | `AddDetailView` la fiecare click (implicit) | interacțiuni în Recombee |
+| news | 3 | 5 |
+| tv | 2 | 2 |
+| sports | 2 | 1 |
+| lifestyle | 1 | 1 |
+| movies | 1 | 1 |
 
-## Cold start și long tail
+N55689, pe care a dat click, nu mai apare in recomandari.
 
-- **Utilizator nou**: vede Trending; la onboarding alege categorii; după primele click-uri
-  feed-ul devine personal.
-- **Articol nou** (fără click-uri): apare prin conținut („Citește și”) și prin locul de
-  explorare (1 din 10 în feed).
-- **Long tail**: explorarea și recomandările pe conținut dau șanse articolelor de nișă.
+U13740, scenariul trending. Apar si categorii pe care nu le citeste (autos, shopping), pentru ca
+trending arata ce e popular in general.
 
-## Probleme întâlnite
+demo_nou (utilizator nou, fara click-uri), scenariul for-you. Primeste 10 articole din 9 categorii
+diferite.
 
-- Serverul oficial MIND nu mai e public → copia de pe Hugging Face.
-- Varianta de pe Hugging Face are doar ora click-ului, nu și data → data publicării
-  (`published`) e generată: ordinea primei apariții, întinsă pe ultimele 7 zile.
-- Limitele planului gratuit Recombee → subset de ~50.000 click-uri.
+demo_sport (utilizator nou), scriptul 07_flow_evolutie.py: dupa 3 click-uri pe sport (un articol
+UFC si doua NFL), recomandarile din for-you trec de la 1 articol de sport din 10 la 9 din 10.
+Se potrivesc si subcategoriile: apar mai ales mma si football_nfl, unele chiar despre aceeasi
+lupta (Masvidal vs. Diaz).
+
+## Cold start
+
+- utilizator nou: primeste articole din categorii diferite si trending, apoi alege categoriile
+  la onboarding; dupa primele click-uri recomandarile devin personale
+- articol nou: poate fi recomandat dupa continut, chiar daca nu are click-uri
+
+## Probleme
+
+- linkul oficial MIND nu mai merge, am folosit copia de pe Hugging Face
+- nu exista data publicarii, am generat-o noi
+- limitele Recombee sunt pe tot contul, nu pe baza de date: cu filmele de la laborator (8.807)
+  am ajuns la 18.807 din 20.000 itemi
+- evaluare (scripts/06_evaluate.py): pe impresiile din valid.csv i-am dat lui Recombee lista de
+  articole pe care a vazut-o utilizatorul si ne-am uitat pe ce loc pune articolul cu click. Pe 122
+  de impresii a iesit hit@1 0.164 (aleator 0.156, popularitate 0.139), deci doar putin peste
+  aleator, nu e o diferenta clara. Avem putine impresii (doar 109 utilizatori din subset apar si in
+  valid.csv), iar in valid oamenii dau click mai ales pe articole noi si datele de publicare sunt
+  generate de noi.
 
 ## Structura
 
 ```
-scripts/   pipeline-ul de date (01–06); 02, 03 și 04 pornesc de la lab02, lab03 și lab06
-app/       aplicația Flask
-data/raw/  MIND (nu e în Git)
+scripts/   pregatirea datelor si incarcarea in Recombee (02, 03, 04 pornesc de la lab02, lab03, lab06)
+app/       aplicatia Flask
+data/raw/  MIND (nu e pe Git)
 ```
