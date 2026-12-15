@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Feed — Recommender News{% endblock %}
+{% block content %}
+<h1>Recomandări pentru tine</h1>
+
+{% if error_msg %}
+<p class="meta-bar">{{ error_msg }}</p>
+{% endif %}
+
+{% if fav_categories %}
+<p>Categorii preferate: <strong>{{ fav_categories | join(", ") }}</strong></p>
+{% else %}
+<p>Nu ai setat preferințe încă — <a href="{{ url_for('onboarding') }}">alege categoriile la Onboarding</a>.</p>
+{% endif %}
+
+{% for article in articles %}
+<article class="card {% if article.is_exploration %}card-exploration{% endif %}">
+  <div>
+    <span class="badge">{{ article.category }}{% if article.subcategory %} / {{ article.subcategory }}{% endif %}</span>
+    {% if article.is_exploration %}
+    <span class="badge badge-explore">Explorare · Articol nou</span>
+    {% endif %}
+  </div>
+  <h2><a href="{{ url_for('article_detail', item_id=article.itemId) }}">{{ article.title }}</a></h2>
+  <p>{{ article.abstract }}</p>
+  <small>ID: {{ article.itemId }}{% if article.published %} · Publicat: {{ article.published }}{% endif %}</small>
+  <div class="reason">💡 {{ article.reason }}</div>
+</article>
+{% endfor %}
+{% endblock %}

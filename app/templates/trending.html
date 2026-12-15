@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Trending — Recommender News{% endblock %}
+{% block content %}
+<h1>Trending</h1>
+<p class="meta-bar">Recomandări din scenariul <code>trending</code> în Recombee.</p>
+
+{% for article in articles %}
+<article class="card">
+    <span class="badge">#{{ loop.index }} · {{ article.category }}</span>
+    <h2><a href="{{ url_for('article_detail', item_id=article.itemId) }}">{{ article.title }}</a></h2>
+    <p>{{ article.abstract }}</p>
+    <div class="reason">💡 {{ article.reason }}</div>
+</article>
+{% endfor %}
+{% endblock %}

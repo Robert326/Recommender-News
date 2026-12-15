@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ article.title }} — Recommender News{% endblock %}
+{% block content %}
+<span class="badge">{{ article.category }}{% if article.subcategory %} / {{ article.subcategory }}{% endif %}</span>
+<h1>{{ article.title }}</h1>
+<p class="meta-bar">ID articol: <code>{{ article.itemId }}</code>{% if article.published %} · Publicat: {{
+  article.published }}{% endif %}</p>
+<p>{{ article.abstract }}</p>
+
+{% if article.entities %}
+<p><strong>Entități Wikidata:</strong> {{ article.entities | join(", ") }}</p>
+{% endif %}
+
+<p><a href="{{ url_for('index') }}">← Înapoi la feed</a></p>
+
+{% if related %}
+<h2>Articole similare</h2>
+{% for item in related %}
+<div class="card">
+  <span class="badge">{{ item.category }}</span>
+  <h3><a href="{{ url_for('article_detail', item_id=item.itemId) }}">{{ item.title }}</a></h3>
+  <div class="reason">💡 {{ item.reason }}</div>
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ro">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Recommender News{% endblock %}</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 860px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      line-height: 1.5;
+      color: #1f2937;
+    }
+
+    nav {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      padding-bottom: 1rem;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: #2563eb;
+      font-weight: 500;
+    }
+
+    .meta-bar {
+      font-size: 0.85rem;
+      color: #6b7280;
+      margin-bottom: 1rem;
+    }
+
+    .card {
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .card-exploration {
+      border-color: #10b981;
+      background: #ecfdf5;
+    }
+
+    .badge {
+      display: inline-block;
+      background: #eff6ff;
+      color: #1d4ed8;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+    }
+
+    .badge-explore {
+      background: #d1fae5;
+      color: #065f46;
+      font-weight: 600;
+    }
+
+    .reason {
+      margin-top: 0.5rem;
+      font-size: 0.88rem;
+      color: #4b5563;
+      font-style: italic;
+    }
+
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: 0;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+  <nav>
+    <a href="{{ url_for('index') }}">Acasă (For You)</a>
+    <a href="{{ url_for('trending') }}">Trending</a>
+    <a href="{{ url_for('onboarding') }}">Onboarding</a>
+  </nav>
+  <div class="meta-bar">
+    ID anonim (cookie): <strong>{{ anon_id }}</strong>
+  </div>
+  {% block content %}{% endblock %}
+</body>
+
+</html>
