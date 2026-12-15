@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Ultimele stiri — Recommender News{% endblock %}
+{% block content %}
+<h1>Ultimele știri</h1>
+<p class="meta-bar">Recomandări din scenariul <code>recent</code> în Recombee.</p>
+
+{% for article in articles %}
+<article class="card">
+    <span class="badge">{{ article.category }}</span>
+    <h2><a href="{{ url_for('article_detail', item_id=article.itemId) }}">{{ article.title }}</a></h2>
+    <p>{{ article.abstract }}</p>
+    <small>Publicat: {{ article.published }}</small>
+    <div class="reason">💡 {{ article.reason }}</div>
+</article>
+{% endfor %}
+{% endblock %}

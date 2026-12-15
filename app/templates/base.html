@@ -78,6 +78,10 @@
       border-radius: 6px;
       cursor: pointer;
     }
+    .switch-user { margin-left: 16px; }
+    .btn-user { display: inline-block; padding: 2px 10px; margin: 0 2px; border: 1px solid #ccc;
+                border-radius: 6px; text-decoration: none; font-size: 0.9em; }
+    .btn-user:hover { background: #eee; }
   </style>
 </head>
 
@@ -85,10 +89,21 @@
   <nav>
     <a href="{{ url_for('index') }}">Acasă (For You)</a>
     <a href="{{ url_for('trending') }}">Trending</a>
+    <a href="{{ url_for('recent') }}">Ultimele știri</a>
     <a href="{{ url_for('onboarding') }}">Onboarding</a>
   </nav>
   <div class="meta-bar">
-    ID anonim (cookie): <strong>{{ anon_id }}</strong>
+    Utilizator curent: <strong>{{ anon_id }}</strong>
+    <span class="switch-user">
+      Schimbă:
+      <a class="btn-user" href="{{ url_for('new_user') }}">Utilizator nou</a>
+      <a class="btn-user" href="{{ url_for('login_as', user_id='U13740') }}">U13740 (istoric real)</a>
+      <a class="btn-user" href="{{ url_for('login_as', user_id='demo_sport') }}">demo_sport</a>
+      <form action="{{ url_for('login_as_form') }}" method="get" style="display:inline">
+        <input name="user" placeholder="alt ID, ex. U80234" size="14">
+        <button type="submit">Intră</button>
+      </form>
+    </span>
   </div>
   {% block content %}{% endblock %}
 </body>

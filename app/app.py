@@ -1,6 +1,7 @@
 import os
 import sys
 import uuid
+from functools import lru_cache
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -56,6 +57,21 @@ def get_user_state(anon_id: str) -> dict:
     return USER_STATE[anon_id]
 
 
+def format_published(value) -> str:
+    """Recombee intoarce data ca numar de secunde, iar in CSV e text ISO; o afisam ca 14.12.2026 08:17."""
+    if value in (None, ""):
+        return ""
+    try:
+        dt = datetime.fromtimestamp(float(value), tz=timezone.utc)
+    except (TypeError, ValueError):
+        try:
+            dt = datetime.fromisoformat(str(value))
+        except ValueError:
+            return str(value)
+    return dt.strftime("%d.%m.%Y %H:%M")
+
+
+@lru_cache(maxsize=1)
 def load_local_catalog() -> list[dict]:
     """Fallback local din data/processed/items.csv (folosit dacă Recombee nu răspunde sau pentru listarea categoriilor)."""
     if PATH_ITEMS.exists():
@@ -70,7 +86,7 @@ def load_local_catalog() -> list[dict]:
                     "category": row.get("category", "general"),
                     "subcategory": row.get("subcategory", ""),
                     "entities": [e for e in row.get("entities", "").split("|") if e],
-                    "published": row.get("published", ""),
+                    "published": format_published(row.get("published", "")),
                 }
             )
         return items
@@ -140,7 +156,7 @@ def normalize_recomm(rec: dict) -> dict:
         "category": vals.get("category") or "general",
         "subcategory": vals.get("subcategory") or "",
         "entities": vals.get("entities") or [],
-        "published": vals.get("published") or "",
+        "published": format_published(vals.get("published")),
         "is_exploration": False,
         "reason": "",
     }
@@ -241,16 +257,18 @@ def index():
     error_msg = None
 
     if recombee is not None:
+        params = {
+            "count": 10,
+            "scenario": "for-you",
+            "return_properties": True,
+            "cascade_create": True,
+        }
+        # Categoriile alese la onboarding primesc scor de 3 ori mai mare (booster ReQL)
+        if state["fav_categories"]:
+            categorii = ", ".join(f'"{c}"' for c in state["fav_categories"])
+            params["booster"] = f"if 'category' in {{{categorii}}} then 3 else 1"
         try:
-            res = recombee.send(
-                RecommendItemsToUser(
-                    anon_id,
-                    count=10,
-                    scenario="for-you",
-                    return_properties=True,
-                    cascade_create=True,
-                )
-            )
+            res = recombee.send(RecommendItemsToUser(anon_id, **params))
             articles = [normalize_recomm(r) for r in res.get("recomms", [])]
         except APIException as e:
             error_msg = f"Eroare Recombee (for-you): {e}"
@@ -359,7 +377,7 @@ def article_detail(item_id: str):
                 "category": vals.get("category") or "general",
                 "subcategory": vals.get("subcategory") or "",
                 "entities": vals.get("entities") or [],
-                "published": vals.get("published") or "",
+                "published": format_published(vals.get("published")),
             }
         except APIException:
             article = None
@@ -449,6 +467,64 @@ def trending():
         "articles": articles,
     }
     return attach_cookie(make_response(render_template("trending.html", **ctx)), anon_id, is_new)
+
+
+@app.route("/recent")
+def recent():
+    anon_id, is_new = get_or_create_anon_id()
+    sync_user_context_if_needed(anon_id)
+
+    articles: list[dict] = []
+    if recombee is not None:
+        try:
+            res = recombee.send(
+                RecommendItemsToUser(
+                    anon_id,
+                    count=10,
+                    scenario="recent",
+                    return_properties=True,
+                    cascade_create=True,
+                )
+            )
+            articles = [normalize_recomm(r) for r in res.get("recomms", [])]
+        except APIException as e:
+            app.logger.warning("Eroare Recombee (recent): %s", e)
+
+    if not articles:
+        catalog = sorted(load_local_catalog(), key=lambda a: a.get("published", ""), reverse=True)
+        articles = [dict(a, is_exploration=False, reason="") for a in catalog[:10]]
+
+    for art in articles:
+        art["reason"] = f"Publicat recent · {art['category']}"
+
+    ctx = {"anon_id": anon_id, "articles": articles}
+    return attach_cookie(make_response(render_template("recent.html", **ctx)), anon_id, is_new)
+
+
+@app.route("/login-as/<user_id>")
+def login_as(user_id: str):
+    """Pentru demo: schimba utilizatorul curent (ex. /login-as/U13740 sau /login-as/demo_nou)."""
+    resp = make_response(redirect(url_for("index")))
+    resp.set_cookie(COOKIE_NAME, user_id, max_age=COOKIE_MAX_AGE, httponly=True, samesite="Lax")
+    return resp
+
+
+@app.route("/login-as")
+def login_as_form():
+    """Formularul din bara de sus trimite ?user=...; un nume gol inseamna utilizator nou."""
+    user_id = request.args.get("user", "").strip()
+    if not user_id:
+        return redirect(url_for("new_user"))
+    return redirect(url_for("login_as", user_id=user_id))
+
+
+@app.route("/new-user")
+def new_user():
+    """Pentru demo: incepe ca un vizitator nou, fara istoric (cold start)."""
+    resp = make_response(redirect(url_for("index")))
+    resp.set_cookie(COOKIE_NAME, f"anon_{uuid.uuid4().hex[:12]}",
+                    max_age=COOKIE_MAX_AGE, httponly=True, samesite="Lax")
+    return resp
 
 
 if __name__ == "__main__":

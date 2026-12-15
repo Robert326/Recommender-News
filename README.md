@@ -32,6 +32,9 @@ configurarea scenariilor si aplicatia Flask.
    ```
    apoi http://localhost:5000
 
+   Pagini: `/` (pentru tine), `/trending`, `/recent` (ultimele stiri), `/onboarding`,
+   `/article/<id>`. Pentru demo, `/login-as/<user>` schimba utilizatorul (ex. `/login-as/U13740`).
+
 Scripturi de test:
 - `python scripts/05_test_recommendations.py U13740 for-you` - recomandarile unui utilizator
 - `python scripts/07_flow_evolutie.py demo_sport sports 3` - recomandarile inainte si dupa cateva click-uri
