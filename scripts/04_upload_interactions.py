@@ -3,8 +3,6 @@
 Diferenta fata de lab06: interactiunile nu mai sunt generate aleator, ci sunt click-uri reale
 din MIND (interactions.csv, generat de 01), cu timestamp.
 
-ATENTIE: Recombee gratuit accepta < 100.000 interactiuni pe luna. Testati intai cu:
-    python scripts/04_upload_interactions.py --limit 1000
 """
 import sys
 
