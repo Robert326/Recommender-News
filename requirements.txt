@@ -1,0 +1,4 @@
+pandas
+recombee-api-client
+python-dotenv
+flask
