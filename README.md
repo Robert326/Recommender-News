@@ -38,7 +38,7 @@ configurarea scenariilor si aplicatia Flask.
 Scripturi de test:
 - `python scripts/05_test_recommendations.py U13740 for-you` - recomandarile unui utilizator
 - `python scripts/07_flow_evolutie.py demo_sport sports 3` - recomandarile inainte si dupa cateva click-uri
-- `python scripts/06_evaluate.py` - hit-rate@10 pe valid.csv
+- `python scripts/06_evaluate.py` - evaluare cu hit@1 si MRR pe valid.csv
 
 ## Dataset
 
@@ -139,14 +139,47 @@ lupta (Masvidal vs. Diaz).
 - nu exista data publicarii, am generat-o noi
 - limitele Recombee sunt pe tot contul, nu pe baza de date: cu filmele de la laborator (8.807)
   am ajuns la 18.807 din 20.000 itemi
-- evaluare (scripts/06_evaluate.py): pe impresiile din valid.csv i-am dat lui Recombee lista de
-  articole pe care a vazut-o utilizatorul si ne-am uitat pe ce loc pune articolul cu click. Pe 122
-  de impresii a iesit hit@1 0.164 (aleator 0.156, popularitate 0.139), deci doar putin peste
-  aleator, nu e o diferenta clara. Avem putine impresii (doar 109 utilizatori din subset apar si in
-  valid.csv), iar in valid oamenii dau click mai ales pe articole noi si datele de publicare sunt
-  generate de noi.
+- evaluarea iese doar putin peste aleator (detalii mai jos la Evaluare)
+
+## Evaluare
+
+Scriptul `scripts/06_evaluate.py` foloseste valid.csv. Acolo fiecare impresie e o lista de articole
+aratate unui utilizator, cu cele pe care a dat click si cele pe care nu.
+
+Pentru fiecare impresie:
+1. ii dam lui Recombee doar articolele din impresie (filtru `'itemId' in {...}`) si ii cerem sa le
+   ordoneze pentru utilizatorul respectiv
+2. ne uitam pe ce loc a ajuns articolul pe care s-a dat click
+
+Metrici:
+- hit@1 - 1 daca articolul de pe primul loc e cel cu click, altfel 0
+- MRR (mean reciprocal rank) - pentru fiecare impresie calculam 1 / locul articolului cu click
+  (locul 1 -> 1, locul 2 -> 0.5, locul 3 -> 0.33...), apoi facem media. Daca sunt mai multe click-uri
+  in impresie il luam pe cel mai sus
+
+Exemplu: se arata N1..N5, click pe N3, Recombee ordoneaza N5, N3, N1, N2, N4. N3 e pe locul 2, deci
+hit@1 = 0 si 1/2 = 0.5.
+
+Comparam cu doua variante simple pe aceleasi impresii: ordonare dupa popularitate (numarul de
+click-uri din datele noastre) si ordonare aleatoare.
+
+Am folosit doar impresiile care au cel putin un click si un articol fara click, cu utilizatori si
+articole care sunt in Recombee. Au iesit 122 de impresii de la 109 utilizatori.
+
+| metoda | hit@1 | MRR |
+|---|---|---|
+| Recombee | 0.164 | 0.346 |
+| popularitate | 0.139 | 0.314 |
+| aleator | 0.156 | 0.342 |
+
+Recombee iese putin mai bine, dar diferenta fata de aleator e mica si pe 122 de impresii nu e
+clara. Motive: majoritatea utilizatorilor din valid au putine click-uri in subsetul nostru, in valid
+oamenii dau click mai ales pe articole noi, iar datele de publicare sunt generate de noi. Pe
+utilizatorii cu istoric (U13740, demo_sport) se vede mai bine ca recomandarile urmeaza categoriile
+pe care a dat click (vezi Teste).
 
 ## Structura
+
 
 ```
 scripts/   pregatirea datelor si incarcarea in Recombee (02, 03, 04 pornesc de la lab02, lab03, lab06)
