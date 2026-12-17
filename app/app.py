@@ -197,16 +197,15 @@ def fetch_exploration_article(anon_id: str, exclude_ids: set[str], state: dict) 
     """Obține 1 articol nou (recent și necitit) pentru slotul de explorare (1 din 10)."""
     seen_all = exclude_ids | state["read_items"]
 
-    # Încercare 1: Recombee cu filtru pe articole publicate recent (ultimele 48h, timestamp în secunde)
+    # Încercare 1: Recombee, scenariul recent (cele mai noi articole necitite)
+    # (inainte era filtru pe ultimele 48h, dar datele generate se termina pe 15.12 si nu mai gasea nimic)
     if recombee is not None:
-        cutoff_ts = int((datetime.now(timezone.utc) - timedelta(hours=48)).timestamp())
         try:
             res = recombee.send(
                 RecommendItemsToUser(
                     anon_id,
-                    count=5,
-                    scenario="for-you",
-                    filter=f"'published' >= {cutoff_ts}",
+                    count=15,
+                    scenario="recent",
                     return_properties=True,
                     cascade_create=True,
                 )
